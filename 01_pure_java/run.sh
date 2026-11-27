@@ -10,6 +10,7 @@
 #   ./run.sh _01_04_StreamingChatbotFileMemory.java
 #   ./run.sh _01_05_SimpleRag.java
 #   ./run.sh _01_06_FunctionCalling.java
+#   ./run.sh _01_07_McpClient.java
 
 set -euo pipefail
 
