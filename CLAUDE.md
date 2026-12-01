@@ -30,6 +30,8 @@ and run it.
 | 4. Multi-session memory | —                              | —                             | —                             | `_03_04_StreamingChatbotMultiSessionMemory` | folded into `_04_03` (`@MemoryId`) | folded into `_05_03` (conversation id) |
 | 5. File memory         | `00.04_StreamingChatbotFileMemory.sh` | `_01_04_StreamingChatbotFileMemory` | `_02_04_StreamingChatbotFileMemory` | `_03_05_StreamingChatbotFileMemory` | `_04_04_StreamingChatbotFileMemory` | `_05_04_StreamingChatbotFileMemory` |
 | 6. RAG                 | —                               | `_01_05_SimpleRag`            | `_02_05_SimpleRag`            | `_03_06_SimpleRag`                          | `_04_05_SimpleRag`            | `_05_05_SimpleRag`            |
+| 7. Function calling    | `00.05_FunctionCalling.sh`      | `_01_06_FunctionCalling`      | `_02_06_FunctionCalling`      | `_03_07_FunctionCalling`                    | `_04_06_FunctionCalling`      | `_05_06_FunctionCalling`      |
+| 8. MCP client          | `00.06_McpClient.sh`            | `_01_07_McpClient`            | `_02_07_McpClient`            | `_03_08_McpClient`                          | `_04_07_McpClient`            | `_05_07_McpClient`            |
 
 **Rule of thumb**: an example of row M is the same example as row M-1 *plus one idea*, and
 an example of column N does what column N-1 does with different tools. But **every script
@@ -42,7 +44,7 @@ have no technical relationship and must be free to evolve independently.
 ```
 .
 ├── .devcontainer/devcontainer.json   # wilda/java-devcontainer:26.1.1 (JDK 26 + JBang)
-├── .env                              # 🤫 git-ignored, holds the OVHcloud token
+├── .env                              # 🤫 git-ignored, holds the OVHcloud tokens
 ├── documents/*.md                    # knowledge base of the RAG examples
 ├── 00_bash/*.sh                      # curl + jq baseline, no launcher
 ├── 01_pure_java/                     # JDK HttpClient + Jackson, no AI lib
@@ -50,10 +52,12 @@ have no technical relationship and must be free to evolve independently.
 ├── 03_langchain4j/                   # LangChain4j AI Services
 ├── 04_quarkus/                       # Quarkus command mode + quarkus-langchain4j
 │   ├── application.properties        # injected via //FILES
-│   └── rag.properties                # injected as application.properties by the RAG example
+│   ├── rag.properties                # injected as application.properties by the RAG example
+│   └── mcp.properties                # injected as application.properties by the MCP example
 ├── 05_spring/                        # Spring Boot command mode + Spring AI
 │   ├── application.properties        # injected via //FILES
-│   └── rag.properties                # injected as application.properties by the RAG example
+│   ├── rag.properties                # injected as application.properties by the RAG example
+│   └── mcp.properties                # injected as application.properties by the MCP example
 ├── 0X_*/run.sh                       # per-directory launcher (cd's in, sources ../.env, calls jbang)
 └── 0X_*/.memory/                     # 🤫 git-ignored, conversations of the *FileMemory examples
 ```
@@ -69,18 +73,24 @@ makes the files comparable side by side in an article.
 | Base URL             | `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1`               |
 | Model                | `gpt-oss-120b`                                                   |
 | Embedding model      | `bge-m3`, 1024 dimensions, `/v1/embeddings` on the same gateway  |
-| Credential           | env var `OVH_AI_ENDPOINTS_ACCESS_TOKEN`, read from `.env`         |
+| Credential           | env var `OVH_AI_ENDPOINTS_ACCESS_TOKEN`, read from `.env`        |
 | System prompt        | `provide a concise answer`                                        |
 | Memory window        | 10 messages                                                       |
 | Multi-session ids    | `cli-session`, or `stephane` / `fanny` for the scripted demo      |
 | Persisted memory     | `<stack>/.memory/<id>.json`, one file per conversation id         |
 | RAG documents        | `documents/*.md`, reached as `../documents` from an example       |
 | RAG question         | `Who is speaking about quantum compilers, and in which room?`     |
+| Function calling tool | `get_room_capacity`, a random number standing in for a lookup   |
+| Function calling question | `What is the capacity of the Nautilus room?`                |
+| MCP server           | `https://mcp.eu.ovhcloud.com/mcp`, Streamable HTTP               |
+| MCP credential       | env var `OVH_MCP_ACCESS_TOKEN`, read from `.env`                 |
+| MCP tool             | `list-dedicatedcloud-locations`, the only one shown to the model |
+| MCP question         | `In which locations can I deploy a Hosted Private Cloud?`        |
 | Comment language     | **English** (the blog posts are multilingual)                     |
 | Console I/O          | `IO.println` / `IO.print` / `IO.readln` — **never** `System.out`   |
 | Exit condition       | typing `exit`, or Ctrl+D / Ctrl+C                                 |
 
-Never hard-code the token. Never read or print `.env`: if a value is needed, ask the user
+Never hard-code a token. Never read or print `.env`: if a value is needed, ask the user
 to check it.
 
 ## Anatomy of a Java example
@@ -138,6 +148,11 @@ Notes:
   `===== ❓ QUESTION ❓ =====`, `===== 📐 SIMILARITY (closest first) 📐 =====`
   and `===== 📄 RETRIEVED DOCUMENT 📄 =====`. A stack that no longer computes
   the similarity itself simply drops the last two.
+  The function calling and MCP examples add `===== 🛠️ TOOL CALL (requested by the
+  model) 🛠️ =====` and `===== 🛠️ TOOL RESULT (sent back to the model) 🛠️ =====`.
+  The MCP examples add `===== 🔌 MCP SESSION 🔌 =====` (the server URL, and what the
+  handshake says about it when the stack exposes it) and `===== 🧰 MCP TOOLS 🧰 =====`
+  (how many tools the server advertises, how many reach the model, and their schema).
 - The user prompt is always read with `IO.readln("⌨️  Your prompt: ")`.
 - Commented-out lines are pedagogical on purpose (`// .logRequests(true)`,
   `//memoryStore.deleteMessages(...)`, `// @SystemMessage(...)`). Do not "clean them up".
@@ -146,6 +161,7 @@ Notes:
 
 ```bash
 # .env at the repo root must contain: OVH_AI_ENDPOINTS_ACCESS_TOKEN=...
+# The MCP examples also need: OVH_MCP_ACCESS_TOKEN=...
 
 00_bash/00.01_SimpleChatbot.sh        # bash examples are run directly (need curl + jq)
 
@@ -237,10 +253,10 @@ bumping a version, bump it in **all** files of the directory in the same commit.
 | Directory        | Key dependencies                                                             |
 | ---------------- | ---------------------------------------------------------------------------- |
 | `01_pure_java`   | `jackson-databind:2.22.4`                                                     |
-| `02_sdk_java`    | `com.openai:openai-java:4.94.0`                                               |
-| `03_langchain4j` | `dev.langchain4j:langchain4j{,-open-ai}:1.22.0`, `slf4j-simple:2.0.20` (`slf4j-nop` in the RAG example) |
-| `04_quarkus`     | `quarkus-bom:3.33.4.1`, `quarkus-langchain4j-openai:1.14.2`, `quarkus-langchain4j-easy-rag:1.14.2`, `log4j-to-slf4j:2.25.5` |
-| `05_spring`      | `spring-boot-dependencies:4.1.2`, `spring-ai-bom:2.0.2`, `aspectjweaver:1.9.26`, `jackson-databind:2.21.7`, `spring-ai-{rag,vector-store}:2.0.2` |
+| `02_sdk_java`    | `com.openai:openai-java:4.94.0`, `io.modelcontextprotocol.sdk:mcp-core:2.2.0` + `mcp-json-jackson2:2.2.0`, `slf4j-nop:2.0.20` |
+| `03_langchain4j` | `dev.langchain4j:langchain4j{,-open-ai}:1.22.0`, `langchain4j-mcp:1.22.0-beta32`, `slf4j-simple:2.0.20` (`slf4j-nop` in the examples that print no stream) |
+| `04_quarkus`     | `quarkus-bom:3.33.4.1`, `quarkus-langchain4j-openai:1.14.2`, `quarkus-langchain4j-easy-rag:1.14.2`, `quarkus-langchain4j-mcp:1.14.2`, `log4j-to-slf4j:2.25.5` |
+| `05_spring`      | `spring-boot-dependencies:4.1.2`, `spring-ai-bom:2.0.2`, `aspectjweaver:1.9.26`, `jackson-databind:2.21.7`, `spring-ai-{rag,vector-store}:2.0.2`, `spring-ai-starter-mcp-client:2.0.2` |
 
 Stack-specific gotchas already encoded in the files, keep them:
 
@@ -280,3 +296,36 @@ Stack-specific gotchas already encoded in the files, keep them:
 - The Jackson 2 version of `05_spring` is the one `spring-boot-dependencies` manages
   (property `jackson-2-bom.version`), not the newest on Maven Central: Spring Boot 4.1 runs
   on Jackson 3 and only resolves Jackson 2 through that BOM.
+- The OVHcloud MCP server advertises **471 tools** in a single `tools/list`, 351 KB of
+  JSON schemas. Around 190 of them mutate something — 54 are named `delete-…`, and the
+  first one alphabetically deletes a mailbox. Filtering before anything reaches the model
+  is mandatory, not a nicety, and it is the point the MCP row makes in every stack.
+- That server is stateful and negotiates protocol `2025-03-26`. The *modern* API of the
+  MCP Java SDK (`io.modelcontextprotocol.modern.client`) is stateless — one POST, no
+  handshake — and gets `400 Invalid session ID`. Use the classic
+  `io.modelcontextprotocol.client` API, whose `initialize()` runs the handshake.
+- It also rejects `Content-Type: application/json; charset=utf-8`, which the JDK
+  `HttpClient` sends by default: a request customizer must `setHeader` the content type
+  (replace), not `header` it (append). Hits `02_sdk_java/_02_07` and `05_spring/_05_07`,
+  which share that transport.
+- Jackson writes the final fields of the MCP protocol records by reflection, which Java 26
+  warns about three times per run: `//JAVA_OPTIONS --enable-final-field-mutation=ALL-UNNAMED`
+  in `03_langchain4j/_03_08` and `04_quarkus/_04_07`.
+- Answering from an MCP tool result makes the model write far more than a room capacity,
+  well past LangChain4j's one-minute default timeout: `.timeout(Duration.ofMinutes(3))` in
+  `03_langchain4j/_03_08`, `quarkus.langchain4j.openai.timeout=3m` in `04_quarkus`.
+- `quarkus-langchain4j-mcp` has no configuration property to filter the tools of a server
+  — `@McpToolBox` passes all of them — so the filter goes through
+  `@RegisterAiService(toolProviderSupplier = ...)`. Quarkus resolves that supplier as a CDI
+  bean: without `@ApplicationScoped` the build fails on `UnsatisfiedResolutionException`.
+- Spring AI, on the other hand, picks up any `McpToolFilter` bean: its
+  `McpToolCallbackAutoConfiguration` takes one as an `ObjectProvider`. It also prefixes
+  tool names with the connection name, which `McpToolNamePrefixGenerator.noPrefix()`
+  undoes, and its three `defaultToolCallbacks` overloads are deprecated for removal,
+  leaving `defaultTools(Object...)` and an explicit `(Object[])` cast.
+- Spring AI's `ConnectionParameters` carry only `url` and `endpoint`: an authorization
+  header needs an `McpSyncHttpClientRequestCustomizer` bean.
+- The OVHcloud MCP server names its tools after HTTP routes
+  (`DELETE_/v1/email/domain/{domain}/account/{accountName}`), which the MCP spec forbids:
+  53 of the 471 names carry `/` or `{}`. Spring AI logs one warning for each, unless
+  `io.modelcontextprotocol.util.ToolNameValidator` is silenced.
