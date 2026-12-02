@@ -35,10 +35,12 @@ unchanged, just pointed at a different base URL.
 | 4. Multi-session memory | —                                 | —                               | —                               | `_03_04_StreamingChatbotMultiSessionMemory` | shown in `_04_03`               | shown in `_05_03`               |
 | 5. File memory          | `00.04_StreamingChatbotFileMemory.sh` | `_01_04_StreamingChatbotFileMemory` | `_02_04_StreamingChatbotFileMemory` | `_03_05_StreamingChatbotFileMemory`     | `_04_04_StreamingChatbotFileMemory` | `_05_04_StreamingChatbotFileMemory` |
 | 6. RAG                  | —                                 | `_01_05_SimpleRag`              | `_02_05_SimpleRag`              | `_03_06_SimpleRag`                          | `_04_05_SimpleRag`              | `_05_05_SimpleRag`              |
+| 7. Function calling     | `00.05_FunctionCalling.sh`        | `_01_06_FunctionCalling`        | `_02_06_FunctionCalling`        | `_03_07_FunctionCalling`                    | `_04_06_FunctionCalling`        | `_05_06_FunctionCalling`        |
+| 8. MCP client           | `00.06_McpClient.sh`              | `_01_07_McpClient`              | `_02_07_McpClient`              | `_03_08_McpClient`                          | `_04_07_McpClient`              | `_05_07_McpClient`              |
 
 Reading a line across gives you the same program written six ways. Reading a column down
 gives you one stack learning to stream, then to remember, then to answer from a set of
-documents.
+documents, then to call a function, then to use tools it discovered on a remote server.
 
 ## Prerequisites
 
@@ -48,17 +50,21 @@ documents.
 - **`curl` and `jq`** for the `00_bash` examples.
 - An **OVHcloud AI Endpoints** access token —
   [get one here](https://www.ovhcloud.com/en/public-cloud/ai-endpoints/).
+- For the **MCP** examples only, an **OVHcloud MCP server** access token —
+  [see the MCP server page](https://labs.ovhcloud.com/en/mcp-server/).
 
 ## Setup
 
-Create a `.env` file at the repository root containing your token:
+Create a `.env` file at the repository root containing your tokens:
 
 ```bash
 echo 'OVH_AI_ENDPOINTS_ACCESS_TOKEN=<your-token>' > .env
+echo 'OVH_MCP_ACCESS_TOKEN=<your-mcp-token>' >> .env   # MCP examples only
 ```
 
-`.env` is git-ignored. Every example reads the token from the
-`OVH_AI_ENDPOINTS_ACCESS_TOKEN` environment variable — nothing is ever hard-coded.
+`.env` is git-ignored. Every example reads its tokens from the environment —
+`OVH_AI_ENDPOINTS_ACCESS_TOKEN` for the model, `OVH_MCP_ACCESS_TOKEN` for the MCP server.
+Nothing is ever hard-coded.
 
 ## Running
 
@@ -90,12 +96,21 @@ programme of a fictional conference — embed them, and answer a question from t
 one. They ask a fixed question and exit; edit the documents or the question to see the
 retrieval change.
 
+The `*FunctionCalling` examples describe a `get_room_capacity` function to the model and
+let it decide to call it. The function returns a random number, so the answer can only
+come from the call — not from what the model already knows.
+
+The `*McpClient` examples connect to the [OVHcloud MCP server](https://labs.ovhcloud.com/en/mcp-server/),
+list the tools it offers and keep exactly one, `list-dedicatedcloud-locations`. The server
+advertises 471 of them, around 190 that change something, so deciding what the model may
+call is the client's job — that choice is the point of the row. They ask a fixed question and exit.
+
 ## What is shared by every example
 
 So that the files can be compared side by side:
 
 - endpoint `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1`, model `gpt-oss-120b`,
-  embedding model `bge-m3`;
+  embedding model `bge-m3`, MCP server `https://mcp.eu.ovhcloud.com/mcp`;
 - system prompt `provide a concise answer`, memory window of 10 messages;
 - the same emoji-delimited output sections (`⬆️ JSON REQUEST`, `🤖 ANSWER`, `🧠 MEMORY`…);
 - comments in **English**, because the blog posts are published in several languages.
@@ -138,6 +153,8 @@ most precise contributor guide in the repo.
 | quarkus-langchain4j | https://docs.quarkiverse.io/quarkus-langchain4j/dev/                        |
 | Quarkus             | https://quarkus.io/guides/                                                  |
 | Spring AI           | https://docs.spring.io/spring-ai/reference/                                 |
+| Model Context Protocol | https://modelcontextprotocol.io/                                         |
+| OVHcloud MCP server | https://labs.ovhcloud.com/en/mcp-server/                                    |
 
 ## License
 
