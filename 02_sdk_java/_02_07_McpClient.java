@@ -17,7 +17,7 @@
 //
 // Docs: https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/gpt-oss-120b/
 // Docs: https://labs.ovhcloud.com/en/mcp-server/
-// Docs: https://modelcontextprotocol.io/sdk/java/mcp-client
+// Docs: https://java.sdk.modelcontextprotocol.io/latest/client/
 
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
