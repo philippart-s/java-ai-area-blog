@@ -45,7 +45,7 @@ have no technical relationship and must be free to evolve independently.
 .
 ├── .devcontainer/devcontainer.json   # wilda/java-devcontainer:26.1.1 (JDK 26 + JBang)
 ├── .env                              # 🤫 git-ignored, holds the OVHcloud tokens
-├── documents/*.md                    # knowledge base of the RAG examples
+├── documents/rag/*.md                # knowledge base of the RAG examples
 ├── 00_bash/*.sh                      # curl + jq baseline, no launcher
 ├── 01_pure_java/                     # JDK HttpClient + Jackson, no AI lib
 ├── 02_sdk_java/                      # official OpenAI Java SDK
@@ -78,7 +78,7 @@ makes the files comparable side by side in an article.
 | Memory window        | 10 messages                                                       |
 | Multi-session ids    | `cli-session`, or `stephane` / `fanny` for the scripted demo      |
 | Persisted memory     | `<stack>/.memory/<id>.json`, one file per conversation id         |
-| RAG documents        | `documents/*.md`, reached as `../documents` from an example       |
+| RAG documents        | `documents/rag/*.md`, reached as `../documents/rag`              |
 | RAG question         | `Who is speaking about quantum compilers, and in which room?`     |
 | Function calling tool | `get_room_capacity`, a random number standing in for a lookup   |
 | Function calling question | `What is the capacity of the Nautilus room?`                |

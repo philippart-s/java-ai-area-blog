@@ -91,7 +91,7 @@ Type `exit` (or Ctrl+D) to leave the examples that loop.
 The `*FileMemory` examples store their conversation in `<stack>/.memory/<id>.json`, one
 file per conversation id. That directory is git-ignored; delete a file to start over.
 
-The `*SimpleRag` examples read the markdown files of [`documents/`](documents) — the
+The `*SimpleRag` examples read the markdown files of [`documents/rag/`](documents/rag) — the
 programme of a fictional conference — embed them, and answer a question from the closest
 one. They ask a fixed question and exit; edit the documents or the question to see the
 retrieval change.
