@@ -46,6 +46,7 @@ have no technical relationship and must be free to evolve independently.
 ├── .devcontainer/devcontainer.json   # wilda/java-devcontainer:26.1.1 (JDK 26 + JBang)
 ├── .env                              # 🤫 git-ignored, holds the OVHcloud tokens
 ├── documents/rag/*.md                # knowledge base of the RAG examples
+├── documents/agents/*.md             # sessions and rooms, read by the agent examples
 ├── 00_bash/*.sh                      # curl + jq baseline, no launcher
 ├── 01_pure_java/                     # JDK HttpClient + Jackson, no AI lib
 ├── 02_sdk_java/                      # official OpenAI Java SDK
