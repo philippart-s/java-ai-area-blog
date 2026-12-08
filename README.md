@@ -37,10 +37,12 @@ unchanged, just pointed at a different base URL.
 | 6. RAG                  | —                                 | `_01_05_SimpleRag`              | `_02_05_SimpleRag`              | `_03_06_SimpleRag`                          | `_04_05_SimpleRag`              | `_05_05_SimpleRag`              |
 | 7. Function calling     | `00.05_FunctionCalling.sh`        | `_01_06_FunctionCalling`        | `_02_06_FunctionCalling`        | `_03_07_FunctionCalling`                    | `_04_06_FunctionCalling`        | `_05_06_FunctionCalling`        |
 | 8. MCP client           | `00.06_McpClient.sh`              | `_01_07_McpClient`              | `_02_07_McpClient`              | `_03_08_McpClient`                          | `_04_07_McpClient`              | `_05_07_McpClient`              |
+| 9. Agent workflow       | `00.07_AgentWorkflow.sh`          | `_01_08_AgentWorkflow`          | `_02_08_AgentWorkflow`          | `_03_09_AgentWorkflow`                      | `_04_08_AgentWorkflow`          | `_05_08_AgentWorkflow`          |
 
 Reading a line across gives you the same program written six ways. Reading a column down
 gives you one stack learning to stream, then to remember, then to answer from a set of
-documents, then to call a function, then to use tools it discovered on a remote server.
+documents, then to call a function, then to use tools it discovered on a remote server, then
+to split the work between several agents.
 
 ## Prerequisites
 
@@ -105,13 +107,22 @@ list the tools it offers and keep exactly one, `list-dedicatedcloud-locations`. 
 advertises 471 of them, around 190 that change something, so deciding what the model may
 call is the client's job — that choice is the point of the row. They ask a fixed question and exit.
 
+The `*AgentWorkflow` examples split one question between three agents — each one a system
+prompt of its own and a separate call to the model. They read
+[`documents/agents/`](documents/agents), the sessions and the rooms of the same fictional
+conference, small enough to be pasted whole into the prompts: no retrieval, no tool call.
+The order in which the agents run is written in the code, so the answer is reproducible and
+so is its blind spot — the last agent is never shown the list of the other rooms, and can
+only say that the room is too small.
+
 ## What is shared by every example
 
 So that the files can be compared side by side:
 
 - endpoint `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1`, model `gpt-oss-120b`,
   embedding model `bge-m3`, MCP server `https://mcp.eu.ovhcloud.com/mcp`;
-- system prompt `provide a concise answer`, memory window of 10 messages;
+- system prompt `provide a concise answer`, memory window of 10 messages — the agent
+  examples are the exception, each of their agents carries its own role;
 - the same emoji-delimited output sections (`⬆️ JSON REQUEST`, `🤖 ANSWER`, `🧠 MEMORY`…);
 - comments in **English**, because the blog posts are published in several languages.
 

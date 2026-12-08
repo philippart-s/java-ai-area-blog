@@ -32,6 +32,7 @@ and run it.
 | 6. RAG                 | —                               | `_01_05_SimpleRag`            | `_02_05_SimpleRag`            | `_03_06_SimpleRag`                          | `_04_05_SimpleRag`            | `_05_05_SimpleRag`            |
 | 7. Function calling    | `00.05_FunctionCalling.sh`      | `_01_06_FunctionCalling`      | `_02_06_FunctionCalling`      | `_03_07_FunctionCalling`                    | `_04_06_FunctionCalling`      | `_05_06_FunctionCalling`      |
 | 8. MCP client          | `00.06_McpClient.sh`            | `_01_07_McpClient`            | `_02_07_McpClient`            | `_03_08_McpClient`                          | `_04_07_McpClient`            | `_05_07_McpClient`            |
+| 9. Agent workflow      | `00.07_AgentWorkflow.sh`        | `_01_08_AgentWorkflow`        | `_02_08_AgentWorkflow`        | `_03_09_AgentWorkflow`                      | `_04_08_AgentWorkflow`        | `_05_08_AgentWorkflow`        |
 
 **Rule of thumb**: an example of row M is the same example as row M-1 *plus one idea*, and
 an example of column N does what column N-1 does with different tools. But **every script
@@ -75,7 +76,7 @@ makes the files comparable side by side in an article.
 | Model                | `gpt-oss-120b`                                                   |
 | Embedding model      | `bge-m3`, 1024 dimensions, `/v1/embeddings` on the same gateway  |
 | Credential           | env var `OVH_AI_ENDPOINTS_ACCESS_TOKEN`, read from `.env`        |
-| System prompt        | `provide a concise answer`                                        |
+| System prompt        | `provide a concise answer` — except the agent examples, where each agent has its own role |
 | Memory window        | 10 messages                                                       |
 | Multi-session ids    | `cli-session`, or `stephane` / `fanny` for the scripted demo      |
 | Persisted memory     | `<stack>/.memory/<id>.json`, one file per conversation id         |
@@ -87,6 +88,9 @@ makes the files comparable side by side in an article.
 | MCP credential       | env var `OVH_MCP_ACCESS_TOKEN`, read from `.env`                 |
 | MCP tool             | `list-dedicatedcloud-locations`, the only one shown to the model |
 | MCP question         | `In which locations can I deploy a Hosted Private Cloud?`        |
+| Agent documents      | `documents/agents/{sessions,rooms}.md`, pasted whole in the prompts |
+| Agents               | `sessionFinder`, `roomAnalyst`, `advisor`, in that order          |
+| Agent question       | `We expect 300 people for the talk about quantum compilers. Is its room big enough, and if not, what do you suggest?` |
 | Comment language     | **English** (the blog posts are multilingual)                     |
 | Console I/O          | `IO.println` / `IO.print` / `IO.readln` — **never** `System.out`   |
 | Exit condition       | typing `exit`, or Ctrl+D / Ctrl+C                                 |
@@ -154,6 +158,9 @@ Notes:
   The MCP examples add `===== 🔌 MCP SESSION 🔌 =====` (the server URL, and what the
   handshake says about it when the stack exposes it) and `===== 🧰 MCP TOOLS 🧰 =====`
   (how many tools the server advertises, how many reach the model, and their schema).
+  The agent examples add `===== 🧩 AGENT <name> 🧩 =====`, followed by what the agent
+  receives (`→`) and what it answers (`←`). A stack whose framework reports the agent
+  names itself prints one `→` line per named input instead of the raw message.
 - The user prompt is always read with `IO.readln("⌨️  Your prompt: ")`.
 - Commented-out lines are pedagogical on purpose (`// .logRequests(true)`,
   `//memoryStore.deleteMessages(...)`, `// @SystemMessage(...)`). Do not "clean them up".
@@ -255,8 +262,8 @@ bumping a version, bump it in **all** files of the directory in the same commit.
 | ---------------- | ---------------------------------------------------------------------------- |
 | `01_pure_java`   | `jackson-databind:2.22.4`                                                     |
 | `02_sdk_java`    | `com.openai:openai-java:4.94.0`, `io.modelcontextprotocol.sdk:mcp-core:2.2.0` + `mcp-json-jackson2:2.2.0`, `slf4j-nop:2.0.20` |
-| `03_langchain4j` | `dev.langchain4j:langchain4j{,-open-ai}:1.22.0`, `langchain4j-mcp:1.22.0-beta32`, `slf4j-simple:2.0.20` (`slf4j-nop` in the examples that print no stream) |
-| `04_quarkus`     | `quarkus-bom:3.33.4.1`, `quarkus-langchain4j-openai:1.14.2`, `quarkus-langchain4j-easy-rag:1.14.2`, `quarkus-langchain4j-mcp:1.14.2`, `log4j-to-slf4j:2.25.5` |
+| `03_langchain4j` | `dev.langchain4j:langchain4j{,-open-ai}:1.22.0`, `langchain4j-mcp:1.22.0-beta32`, `langchain4j-agentic:1.22.0-beta32` (**beta**), `slf4j-simple:2.0.20` (`slf4j-nop` in the examples that print no stream) |
+| `04_quarkus`     | `quarkus-bom:3.33.4.1`, `quarkus-langchain4j-openai:1.14.2`, `quarkus-langchain4j-easy-rag:1.14.2`, `quarkus-langchain4j-mcp:1.14.2`, `quarkus-langchain4j-agentic:1.14.2`, `log4j-to-slf4j:2.25.5` |
 | `05_spring`      | `spring-boot-dependencies:4.1.2`, `spring-ai-bom:2.0.2`, `aspectjweaver:1.9.26`, `jackson-databind:2.21.7`, `spring-ai-{rag,vector-store}:2.0.2`, `spring-ai-starter-mcp-client:2.0.2` |
 
 Stack-specific gotchas already encoded in the files, keep them:
@@ -330,3 +337,26 @@ Stack-specific gotchas already encoded in the files, keep them:
   (`DELETE_/v1/email/domain/{domain}/account/{accountName}`), which the MCP spec forbids:
   53 of the 471 names carry `/` or `{}`. Spring AI logs one warning for each, unless
   `io.modelcontextprotocol.util.ToolNameValidator` is silenced.
+- Neither the OpenAI Java SDK nor Spring AI has a notion of agent. The SDK ships
+  `models/beta/agents/`, but those classes call `/v1/agents` and `/v1/responses`, which
+  AI Endpoints answers with `404 unknown_url` and `405 stateful mode not supported`.
+  Spring AI 2.0.2 has no agent module among the 170 artifacts of its BOM, on purpose: its
+  *Building Effective Agents* page writes the five patterns with the ordinary `ChatClient`.
+  Both columns of the agent row therefore chain the calls by hand.
+- `langchain4j-agentic` invokes an agent method by reflection without `setAccessible`, so a
+  package-private interface fails at runtime with
+  `IllegalAccessException: AgentInvoker cannot access a member of interface ...`. The fix
+  differs by file shape: in a compact source file the interfaces are members of the implicit
+  class and only need `public` (`03_langchain4j/_03_09`); in a file that already declares a
+  public class, which `@QuarkusMain` requires, a second public top-level type is illegal and
+  the interfaces have to be nested in it (`04_quarkus/_04_08`).
+- A composed agent (`sequenceBuilder()`, `@SequenceAgent`) is an agent too and is reported to
+  the listener like its subagents, with the initial inputs before them and the final output
+  after. Attach the listener to the subagents (`03_langchain4j/_03_09`) or skip the composed
+  agent by name (`04_quarkus/_04_08`).
+- In `04_quarkus/_04_08` the two markdown files are reached from the prompt templates as
+  `{cdi:documents.sessions}`, a Qute expression resolved on a `@Named` bean. Passing them as
+  agent arguments would put 2 KB of markdown in the shared scope, which the agent banners
+  print on every call.
+- `quarkus-langchain4j-agentic` picks up any `AgentListener` CDI bean on its own — no
+  per-agent registration, unlike `03_langchain4j` where the listener goes on each builder.
