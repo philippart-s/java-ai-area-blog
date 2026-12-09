@@ -113,7 +113,7 @@ public class _04_08_AgentWorkflow implements QuarkusApplication {
     // names of the agents, so nothing has to be passed around to display them. The
     // sequence is an agent too and would announce itself, hence the name skipped.
     @ApplicationScoped
-    public static class AgentBanners implements AgentListener {
+    public static class WorkflowListener implements AgentListener {
 
         @Override
         public void beforeAgentInvocation(AgentRequest request) {
