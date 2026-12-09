@@ -37,7 +37,6 @@ import io.quarkus.runtime.annotations.QuarkusMain;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
-import jakarta.inject.Named;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,8 +49,9 @@ public class _04_08_AgentWorkflow implements QuarkusApplication {
     // IllegalAccessException, and a file may hold only one public top-level type.
 
     // The three agents. outputKey names the value the agent writes in the shared
-    // scope, and {...} reads a value another agent has already written: that is the
-    // whole handoff, no string is parsed by hand.
+    // scope, and {...} reads a value already in it — what the caller passed in, or
+    // what an earlier agent wrote: that is the whole handoff, no string is parsed
+    // by hand.
     //
     // The ban on outside knowledge matters — the conference is fictional and the
     // model will happily invent a plausible programme if it is not told to abstain.
@@ -62,10 +62,10 @@ public class _04_08_AgentWorkflow implements QuarkusApplication {
                 Answer with a single line and nothing else: title | speaker | room | slot
 
                 PROGRAMME:
-                {cdi:documents.sessions}""")
+                {sessions}""")
         @UserMessage("{topic}")
         @Agent(name = "sessionFinder", description = "Finds the session covering a topic", outputKey = "session")
-        String findSession(@V("topic") String topic);
+        String findSession(@V("topic") String topic, @V("sessions") String sessions);
     }
 
     public interface RoomAnalyst {
@@ -75,12 +75,12 @@ public class _04_08_AgentWorkflow implements QuarkusApplication {
                 Answer in one short sentence of plain text, and always give the figures.
 
                 ROOMS:
-                {cdi:documents.rooms}""")
+                {rooms}""")
         @UserMessage("""
                 A session is described by this line: {session}
                 What is the capacity of the room it takes place in?""")
         @Agent(name = "roomAnalyst", description = "Answers questions about the rooms", outputKey = "roomFacts")
-        String analyse(@V("session") String session);
+        String analyse(@V("session") String session, @V("rooms") String rooms);
     }
 
     public interface Advisor {
@@ -105,26 +105,8 @@ public class _04_08_AgentWorkflow implements QuarkusApplication {
     public interface ConferencePlanner {
         @SequenceAgent(name = "conferencePlanner", outputKey = "recommendation",
                 subAgents = {SessionFinder.class, RoomAnalyst.class, Advisor.class})
-        String plan(@V("topic") String topic, @V("expected") int expected);
-    }
-
-    // The knowledge of the agents, reached from the prompt templates as
-    // {cdi:documents.sessions}. Keeping it out of the agent arguments keeps the
-    // shared scope to the values the agents actually exchange.
-    @Named("documents")
-    @ApplicationScoped
-    public static class ConferenceDocuments {
-
-        // Relative to the current directory: run.sh cd's into this directory.
-        private final Path directory = Path.of("..", "documents", "agents");
-
-        public String sessions() throws Exception {
-            return Files.readString(directory.resolve("sessions.md"));
-        }
-
-        public String rooms() throws Exception {
-            return Files.readString(directory.resolve("rooms.md"));
-        }
+        String plan(@V("topic") String topic, @V("expected") int expected,
+                @V("sessions") String sessions, @V("rooms") String rooms);
     }
 
     // Any AgentListener bean is picked up by the extension: the framework knows the
@@ -140,7 +122,14 @@ public class _04_08_AgentWorkflow implements QuarkusApplication {
             }
 
             IO.println("===== 🧩 AGENT " + request.agentName() + " 🧩 =====");
-            request.inputs().forEach((key, value) -> IO.println("→ " + key + " = " + value));
+
+            // The two markdown files travel in the scope like any other value, and
+            // printing them would bury what the agents actually exchange.
+            request.inputs().forEach((key, value) -> {
+                if (!"sessions".equals(key) && !"rooms".equals(key)) {
+                    IO.println("→ " + key + " = " + value);
+                }
+            });
         }
 
         @Override
@@ -160,7 +149,7 @@ public class _04_08_AgentWorkflow implements QuarkusApplication {
     // @ActivateRequestContext makes the CDI request scope available for the call.
     @Override
     @ActivateRequestContext
-    public int run(String... args) {
+    public int run(String... args) throws Exception {
         var question = """
                 We expect 300 people for the talk about quantum compilers.
                 Is its room big enough, and if not, what do you suggest?""";
@@ -170,12 +159,18 @@ public class _04_08_AgentWorkflow implements QuarkusApplication {
         var topic = "quantum compilers";
         var expected = 300;
 
+        // The knowledge of the agents, read from disk and pasted into their system
+        // prompt. Relative to the current directory: run.sh cd's into this directory.
+        var documentsDir = Path.of("..", "documents", "agents");
+        var sessions = Files.readString(documentsDir.resolve("sessions.md"));
+        var rooms = Files.readString(documentsDir.resolve("rooms.md"));
+
         IO.println("===== ❓ QUESTION ❓ =====");
         IO.println(question);
         IO.println();
 
         // The agent banners are printed during this call, hence the answer kept aside.
-        var answer = planner.plan(topic, expected);
+        var answer = planner.plan(topic, expected, sessions, rooms);
 
         IO.println("===== 🤖 ANSWER 🤖 =====");
         IO.println(answer);

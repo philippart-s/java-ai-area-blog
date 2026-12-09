@@ -354,9 +354,10 @@ Stack-specific gotchas already encoded in the files, keep them:
   the listener like its subagents, with the initial inputs before them and the final output
   after. Attach the listener to the subagents (`03_langchain4j/_03_09`) or skip the composed
   agent by name (`04_quarkus/_04_08`).
-- In `04_quarkus/_04_08` the two markdown files are reached from the prompt templates as
-  `{cdi:documents.sessions}`, a Qute expression resolved on a `@Named` bean. Passing them as
-  agent arguments would put 2 KB of markdown in the shared scope, which the agent banners
-  print on every call.
+- The prompt templates of `04_quarkus` are **Qute**, so a placeholder is written `{topic}`,
+  with single braces, where `03_langchain4j` writes `{{topic}}`. In `_04_08` the two markdown
+  files are ordinary values of the shared scope, passed to the sequence and read as
+  `{sessions}` / `{rooms}`; the agent banners skip those two keys, which would otherwise
+  print 2 KB of markdown before every call.
 - `quarkus-langchain4j-agentic` picks up any `AgentListener` CDI bean on its own — no
   per-agent registration, unlike `03_langchain4j` where the listener goes on each builder.
