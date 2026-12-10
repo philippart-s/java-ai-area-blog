@@ -28,7 +28,7 @@ Is its room big enough, and if not, what do you suggest?"
 
 # How many agent calls the supervisor is allowed before the script gives up. A
 # model that decides what happens next can also decide to never stop.
-MAX_STEPS=6
+MAX_STEPS=8
 
 # The knowledge of the agents, read from disk and pasted into their system prompt.
 DOCUMENTS="$(dirname "$0")/../documents/agents"
@@ -65,15 +65,15 @@ yourself, you decide which agent works next and what to ask it.
 AGENTS:
 - sessionFinder: finds the session covering a topic, and the room it is held in
 - roomAnalyst: answers any question about the rooms of the venue and their capacity
-- advisor: writes the final recommendation from the facts gathered so far
+- advisor: writes the final recommendation, and knows nothing beyond what you give it
 
 Call one agent at a time. You may call the same agent again with a different
-request if an answer raises a new question. Call advisor last, once you have
-every fact it needs.
+request if an answer raises a new question. Call advisor only once you have
+gathered every fact the question needs.
 
-Answer with a single JSON object on one line and nothing else:
+Always answer with a single JSON object on one line and nothing else:
 {\"agent\": \"<name>\", \"request\": \"<what to ask it>\"}
-When advisor has answered, the work is over: reply {\"agent\": \"done\", \"request\": \"\"}"
+Reply {\"agent\": \"done\", \"request\": \"\"} only once advisor has answered."
 
 # Sends one system prompt and one user message, and prints the answer.
 ask() {
