@@ -16,7 +16,7 @@
 // (https://github.com/quarkiverse/quarkus-langchain4j).
 //
 // Single-file Quarkus application run by JBang. The easy-rag extension ingests
-// ../documents at startup and registers the retriever on the AI service, so the
+// ../documents/rag at startup and registers the retriever on the AI service, so the
 // only thing left here is the question. Everything is in rag.properties.
 //
 // Docs: https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/gpt-oss-120b/

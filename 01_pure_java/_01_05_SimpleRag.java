@@ -5,7 +5,7 @@
 // Simple RAG example calling OVHcloud AI Endpoints (gpt-oss-120b),
 // with the JDK HttpClient and Jackson.
 //
-// Every markdown file of ../documents is turned into a vector, the question is
+// Every markdown file of ../documents/rag is turned into a vector, the question is
 // turned into a vector too, and the closest document is pasted into the prompt.
 //
 // Docs: https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/gpt-oss-120b/
@@ -32,7 +32,7 @@ final HttpClient CLIENT = HttpClient.newHttpClient();
 
 void main() throws Exception {
     // Relative to the current directory: run.sh cd's into the example directory.
-    var documentsDir = Path.of("..", "documents");
+    var documentsDir = Path.of("..", "documents", "rag");
     var question = "Who is speaking about quantum compilers, and in which room?";
 
     IO.println("===== 📚 DOCUMENTS (one vector each) 📚 =====");

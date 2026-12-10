@@ -34,3 +34,6 @@ replay_pid*
 
 # 🧠 Conversation memory persisted to disk by the *FileMemory examples
 .memory/
+
+# 🤖 Local settings of the AI assistants
+/.claude/

@@ -5,7 +5,7 @@
 // Simple RAG example calling OVHcloud AI Endpoints (gpt-oss-120b)
 // through the official OpenAI Java SDK (https://github.com/openai/openai-java).
 //
-// Every markdown file of ../documents is turned into a vector, the question is
+// Every markdown file of ../documents/rag is turned into a vector, the question is
 // turned into a vector too, and the closest document is pasted into the prompt.
 //
 // Docs: https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/gpt-oss-120b/
@@ -30,7 +30,7 @@ final String EMBEDDING_MODEL = "bge-m3";
 
 void main() throws Exception {
     // Relative to the current directory: run.sh cd's into the example directory.
-    var documentsDir = Path.of("..", "documents");
+    var documentsDir = Path.of("..", "documents", "rag");
     var question = "Who is speaking about quantum compilers, and in which room?";
 
     IO.println("===== 📚 DOCUMENTS (one vector each) 📚 =====");

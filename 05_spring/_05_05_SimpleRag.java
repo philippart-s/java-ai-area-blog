@@ -15,7 +15,7 @@
 // Simple RAG example calling OVHcloud AI Endpoints (gpt-oss-120b)
 // through Spring AI (https://docs.spring.io/spring-ai/reference/).
 //
-// The markdown files of ../documents are read into an in-memory vector store,
+// The markdown files of ../documents/rag are read into an in-memory vector store,
 // and a retrieval advisor is registered on the ChatClient: the question is
 // matched against the store and the best document is added to the prompt
 // before the model sees it.
@@ -52,7 +52,7 @@ import java.util.List;
 public class _05_05_SimpleRag {
 
     // Relative to the current directory: run.sh cd's into the example directory.
-    private static final Path DOCUMENTS_DIR = Path.of("..", "documents");
+    private static final Path DOCUMENTS_DIR = Path.of("..", "documents", "rag");
 
     public static void main(String[] args) {
         // The retrieval advisor runs on a thread pool whose workers are not

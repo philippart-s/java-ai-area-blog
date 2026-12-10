@@ -7,7 +7,7 @@
 // Simple RAG example calling OVHcloud AI Endpoints (gpt-oss-120b)
 // through LangChain4j AI Services (https://github.com/langchain4j/langchain4j).
 //
-// The markdown files of ../documents are loaded into an in-memory embedding
+// The markdown files of ../documents/rag are loaded into an in-memory embedding
 // store, and a content retriever is registered on the AI Service: the question
 // is matched against the store and the best document is added to the prompt
 // before the model sees it.
@@ -40,7 +40,7 @@ void main() {
     final String token = System.getenv("OVH_AI_ENDPOINTS_ACCESS_TOKEN");
 
     // Relative to the current directory: run.sh cd's into the example directory.
-    var documentsDir = Path.of("..", "documents");
+    var documentsDir = Path.of("..", "documents", "rag");
     var question = "Who is speaking about quantum compilers, and in which room?";
 
     ChatModel chatModel = OpenAiChatModel.builder()
