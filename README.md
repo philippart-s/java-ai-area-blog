@@ -38,11 +38,13 @@ unchanged, just pointed at a different base URL.
 | 7. Function calling     | `00.05_FunctionCalling.sh`        | `_01_06_FunctionCalling`        | `_02_06_FunctionCalling`        | `_03_07_FunctionCalling`                    | `_04_06_FunctionCalling`        | `_05_06_FunctionCalling`        |
 | 8. MCP client           | `00.06_McpClient.sh`              | `_01_07_McpClient`              | `_02_07_McpClient`              | `_03_08_McpClient`                          | `_04_07_McpClient`              | `_05_07_McpClient`              |
 | 9. Agent workflow       | `00.07_AgentWorkflow.sh`          | `_01_08_AgentWorkflow`          | `_02_08_AgentWorkflow`          | `_03_09_AgentWorkflow`                      | `_04_08_AgentWorkflow`          | `_05_08_AgentWorkflow`          |
+| 10. Agent supervisor    | `00.08_AgentSupervisor.sh`        | `_01_09_AgentSupervisor`        | `_02_09_AgentSupervisor`        | `_03_10_AgentSupervisor`                    | `_04_09_AgentSupervisor`        | `_05_09_AgentSupervisor`        |
 
 Reading a line across gives you the same program written six ways. Reading a column down
 gives you one stack learning to stream, then to remember, then to answer from a set of
 documents, then to call a function, then to use tools it discovered on a remote server, then
-to split the work between several agents.
+to split the work between several agents, then to let a model decide which of them works
+next.
 
 ## Prerequisites
 
@@ -114,6 +116,13 @@ conference, small enough to be pasted whole into the prompts: no retrieval, no t
 The order in which the agents run is written in the code, so the answer is reproducible and
 so is its blind spot — the last agent is never shown the list of the other rooms, and can
 only say that the room is too small.
+
+The `*AgentSupervisor` examples give the same three agents the same question, and take the
+order out of the code: a fourth call, the supervisor, is asked which agent should work next
+and what to ask it. It receives the question as it was asked, never a field extracted from
+it beforehand, and it is free to call the same agent twice with two different intentions —
+which is how the final answer names a room nobody asked about. Two runs are not alike, so
+the number of agent calls is bounded.
 
 ## What is shared by every example
 

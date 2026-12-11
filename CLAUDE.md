@@ -33,6 +33,7 @@ and run it.
 | 7. Function calling    | `00.05_FunctionCalling.sh`      | `_01_06_FunctionCalling`      | `_02_06_FunctionCalling`      | `_03_07_FunctionCalling`                    | `_04_06_FunctionCalling`      | `_05_06_FunctionCalling`      |
 | 8. MCP client          | `00.06_McpClient.sh`            | `_01_07_McpClient`            | `_02_07_McpClient`            | `_03_08_McpClient`                          | `_04_07_McpClient`            | `_05_07_McpClient`            |
 | 9. Agent workflow      | `00.07_AgentWorkflow.sh`        | `_01_08_AgentWorkflow`        | `_02_08_AgentWorkflow`        | `_03_09_AgentWorkflow`                      | `_04_08_AgentWorkflow`        | `_05_08_AgentWorkflow`        |
+| 10. Agent supervisor   | `00.08_AgentSupervisor.sh`      | `_01_09_AgentSupervisor`      | `_02_09_AgentSupervisor`      | `_03_10_AgentSupervisor`                    | `_04_09_AgentSupervisor`      | `_05_09_AgentSupervisor`      |
 
 **Rule of thumb**: an example of row M is the same example as row M-1 *plus one idea*, and
 an example of column N does what column N-1 does with different tools. But **every script
@@ -55,7 +56,8 @@ have no technical relationship and must be free to evolve independently.
 ├── 04_quarkus/                       # Quarkus command mode + quarkus-langchain4j
 │   ├── application.properties        # injected via //FILES
 │   ├── rag.properties                # injected as application.properties by the RAG example
-│   └── mcp.properties                # injected as application.properties by the MCP example
+│   ├── mcp.properties                # injected as application.properties by the MCP example
+│   └── supervisor.properties         # injected as application.properties by the supervisor example
 ├── 05_spring/                        # Spring Boot command mode + Spring AI
 │   ├── application.properties        # injected via //FILES
 │   ├── rag.properties                # injected as application.properties by the RAG example
@@ -89,7 +91,8 @@ makes the files comparable side by side in an article.
 | MCP tool             | `list-dedicatedcloud-locations`, the only one shown to the model |
 | MCP question         | `In which locations can I deploy a Hosted Private Cloud?`        |
 | Agent documents      | `documents/agents/{sessions,rooms}.md`, pasted whole in the prompts |
-| Agents               | `sessionFinder`, `roomAnalyst`, `advisor`, in that order          |
+| Agents               | `sessionFinder`, `roomAnalyst`, `advisor` — in that order in row 9, in the order a model picks in row 10 |
+| Agent invocation bound | 8, the number of agents the supervisor of row 10 may call        |
 | Agent question       | `We expect 300 people for the talk about quantum compilers. Is its room big enough, and if not, what do you suggest?` |
 | Comment language     | **English** (the blog posts are multilingual)                     |
 | Console I/O          | `IO.println` / `IO.print` / `IO.readln` — **never** `System.out`   |
@@ -161,6 +164,8 @@ Notes:
   The agent examples add `===== 🧩 AGENT <name> 🧩 =====`, followed by what the agent
   receives (`→`) and what it answers (`←`). A stack whose framework reports the agent
   names itself prints one `→` line per named input instead of the raw message.
+  The agent supervisor examples add `===== 🧑‍✈️ SUPERVISOR 🧑‍✈️ =====` before each agent
+  banner, holding one line: `step <n> of <max> → <agent>`.
 - The user prompt is always read with `IO.readln("⌨️  Your prompt: ")`.
 - Commented-out lines are pedagogical on purpose (`// .logRequests(true)`,
   `//memoryStore.deleteMessages(...)`, `// @SystemMessage(...)`). Do not "clean them up".
@@ -342,7 +347,8 @@ Stack-specific gotchas already encoded in the files, keep them:
   AI Endpoints answers with `404 unknown_url` and `405 stateful mode not supported`.
   Spring AI 2.0.2 has no agent module among the 170 artifacts of its BOM, on purpose: its
   *Building Effective Agents* page writes the five patterns with the ordinary `ChatClient`.
-  Both columns of the agent row therefore chain the calls by hand.
+  Both columns therefore write the agent rows by hand: the chain in row 9, the loop and
+  the dispatch on the agent the model named in row 10.
 - `langchain4j-agentic` invokes an agent method by reflection without `setAccessible`, so a
   package-private interface fails at runtime with
   `IllegalAccessException: AgentInvoker cannot access a member of interface ...`. The fix
@@ -361,3 +367,39 @@ Stack-specific gotchas already encoded in the files, keep them:
   print 2 KB of markdown before every call.
 - `quarkus-langchain4j-agentic` picks up any `AgentListener` CDI bean on its own — no
   per-agent registration, unlike `03_langchain4j` where the listener goes on each builder.
+- **Under a supervisor, every parameter of an agent is an argument the planner fills in
+  itself.** `SupervisorPlanner.nextSubagent` writes what the planner returned into the
+  shared scope, and its guard only protects a structured value from an unstructured one —
+  two strings always overwrite. The two markdown files therefore cannot travel in the
+  scope the way the sequence of row 9 carries them: the planner is shown
+  `[topic: String, sessions: String]` and sends back `sessions: ""`, so the agents work
+  from an empty programme. In `04_quarkus/_04_09` they go through a CDI bean instead, read
+  by Qute as `{cdi:documents.sessions}`, and stay out of the agent signatures.
+- `quarkus-langchain4j-agentic:1.14.2` does not know `@SupervisorRequest`:
+  `AgenticLangChain4jDotNames` lists `SUPERVISOR_AGENT` and `PLANNER_AGENT` but no
+  `SUPERVISOR_REQUEST`. A `@SupervisorAgent` method takes the question under the key
+  `request`, and that is all the planner reads.
+- The decision of the planner is **not** an `AgentListener` event: `SupervisorPlanner`
+  builds its `PlannerAgent` with a bare `AiServices.builder(...)` and only logs the choice
+  at INFO. Nothing has to be reconstructed though — `AgentRequest` carries the agent name
+  and the arguments, which *are* the decision, so the `🧑‍✈️ SUPERVISOR` banner is printed
+  from `beforeAgentInvocation`, just before the `🧩 AGENT` one.
+- What the planner reads to choose is the `description` of an agent plus its parameter
+  names: `AgentArgument.withDescription` exists in `langchain4j-agentic` but is never
+  called. A description is decorative in row 9, where the order is written, and
+  load-bearing in row 10. Describing an agent by what it *ignores* (`knows nothing beyond
+  what you give it`) and writing a stop rule as a precondition (`only once advisor has
+  answered`) changes the behaviour of a supervisor more than any tuning of the loop.
+- The planner keeps the whole run in its chat memory, one exchange per agent it has
+  called, so the window has to be wider than the bound on the number of invocations — and
+  its single structured answer blows past the ten-second Quarkus default, hence
+  `04_quarkus/supervisor.properties` with `timeout=3m` and a 20-message window.
+- **Three levels of constraint on a structured answer, three behaviours**, all three met
+  in the supervisor row with `gpt-oss-120b`: `json_schema` with `strict: true`
+  (`02_sdk_java`, `responseFormat(Decision.class)`) guarantees the shape but costs the
+  model its instruction following — it never returns the terminal `done` and the loop has
+  to end on the advisor itself; the schema sent in the prompt alone (`05_spring`,
+  `entity(Decision.class)`) keeps `done` but constrains nothing, and the model leaks its
+  own channel markup (`<|start|>assistant<|channel|>final …`) into the content, which
+  Jackson rejects two runs out of three; `json_object` on that one call is the middle
+  rung and does both.
