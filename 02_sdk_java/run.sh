@@ -12,6 +12,7 @@
 #   ./run.sh _02_06_FunctionCalling.java
 #   ./run.sh _02_07_McpClient.java
 #   ./run.sh _02_08_AgentWorkflow.java
+#   ./run.sh _02_09_AgentSupervisor.java
 
 set -euo pipefail
 
